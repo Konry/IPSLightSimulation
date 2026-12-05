@@ -1,0 +1,12 @@
+{
+    "id": "{701A20D2-468A-435D-A466-A86646537109}",
+    "author": "JP",
+    "name": "IPSLightSimulation",
+    "url": "https://github.com/Konry/IPSLightSimulation",
+    "version": "1.0",
+    "build": 1,
+    "date": 1796477781,
+    "compatibility": {
+        "version": "6.0"
+    }
+}

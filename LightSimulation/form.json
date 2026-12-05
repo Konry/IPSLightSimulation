@@ -1,0 +1,63 @@
+{
+    "elements": [
+        { "type": "SelectVariable", "name": "DimVariable", "caption": "Dim variable (gain or brightness)" },
+        { "type": "SelectVariable", "name": "SwitchVariable", "caption": "Switch variable (optional, off at 0 %)" },
+        { "type": "SelectVariable", "name": "ColorVariable", "caption": "Colour variable (optional)" },
+        { "type": "SelectColor", "name": "ColorValue", "caption": "Colour" },
+        { "type": "SelectVariable", "name": "WhiteVariable", "caption": "White variable (optional)" },
+        { "type": "NumberSpinner", "name": "WhiteLevel", "caption": "White level", "minimum": 0, "maximum": 100, "suffix": " %" },
+        { "type": "CheckBox", "name": "ScaleWhite", "caption": "Scale white with the light level" },
+        {
+            "type": "List",
+            "name": "Schedule",
+            "caption": "Schedule",
+            "rowCount": 6,
+            "add": true,
+            "delete": true,
+            "sort": { "column": "Time", "direction": "ascending" },
+            "columns": [
+                {
+                    "caption": "Time (HH:MM)",
+                    "name": "Time",
+                    "width": "120px",
+                    "add": "06:00",
+                    "edit": { "type": "ValidationTextBox", "validate": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$" }
+                },
+                {
+                    "caption": "Level (%)",
+                    "name": "Level",
+                    "width": "100px",
+                    "add": 50,
+                    "edit": { "type": "NumberSpinner", "minimum": 0, "maximum": 100 }
+                },
+                {
+                    "caption": "Ramp",
+                    "name": "Ramp",
+                    "width": "100px",
+                    "add": "slow",
+                    "edit": {
+                        "type": "Select",
+                        "options": [
+                            { "caption": "Slow", "value": "slow" },
+                            { "caption": "Fast", "value": "fast" }
+                        ]
+                    }
+                }
+            ],
+            "values": []
+        },
+        { "type": "NumberSpinner", "name": "SlowMinutes", "caption": "Slow ramp", "minimum": 1, "maximum": 240, "suffix": " min" },
+        { "type": "NumberSpinner", "name": "FastMinutes", "caption": "Fast ramp", "minimum": 1, "maximum": 240, "suffix": " min" },
+        { "type": "NumberSpinner", "name": "OnLevel", "caption": "Level for light on", "minimum": 1, "maximum": 100, "suffix": " %" },
+        { "type": "NumberSpinner", "name": "BoostLevel", "caption": "Boost level", "minimum": 1, "maximum": 100, "suffix": " %" },
+        { "type": "NumberSpinner", "name": "BoostMinutes", "caption": "Boost duration", "minimum": 1, "maximum": 720, "suffix": " min" },
+        { "type": "NumberSpinner", "name": "StepSeconds", "caption": "Step interval", "minimum": 1, "maximum": 60, "suffix": " s" }
+    ],
+    "actions": [],
+    "status": [
+        { "code": 102, "icon": "active", "caption": "Active" },
+        { "code": 104, "icon": "inactive", "caption": "Select a dim variable" },
+        { "code": 201, "icon": "error", "caption": "Schedule is invalid, see the message log" },
+        { "code": 202, "icon": "error", "caption": "Dim variable does not exist" }
+    ]
+}

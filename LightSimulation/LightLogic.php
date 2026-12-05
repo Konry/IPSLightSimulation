@@ -24,10 +24,10 @@ class LightLogic
     public static function follow(float $level, float $target, float $speed, float $seconds): float
     {
         $step = max($speed, 0.0) * max($seconds, 0.0);
-        if ($target > $level) {
-            return min($target, $level + $step);
+        if (abs($target - $level) <= $step + 1e-9) {
+            return $target;
         }
-        return max($target, $level - $step);
+        return $target > $level ? $level + $step : $level - $step;
     }
 
     /** @return int|float */

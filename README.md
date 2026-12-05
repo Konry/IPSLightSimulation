@@ -1,0 +1,37 @@
+# IPSLightSimulation
+
+IP-Symcon module for a light that never flashes: it ramps a dimmer (e.g. a Shelly RGBW) along a
+schedule and ramps for manual switching and boost as well. One instance per location.
+
+## Installation
+Module Control: add this repository URL, then create the instance "Light Simulation".
+
+## Setup
+- **Dim variable**: the variable that is ramped (gain or brightness of the Shelly). Required.
+- **Switch variable**: optional on/off variable, set off at 0 %.
+- **Colour / white variable**: optional, written when the light turns on. The white level is scaled with
+  the light level if "Scale white" is set.
+- **Schedule**: time (HH:MM), level (%), ramp (slow/fast). At each time the light ramps to the level and
+  holds it until the next entry. 0 % is off.
+- **Settings**: slow ramp (30 min), fast ramp (10 min), level for light on (80 %), boost level (100 %),
+  boost duration (30 min), step interval (10 s).
+
+The module is the only one that should set the dim variable. Do not change it by hand.
+
+## Variables
+- **Light slow / Light fast**: on ramps to the "on" level, off ramps to 0 %. Holds until the next
+  schedule entry, then the schedule takes over again.
+- **Boost**: ramps to the boost level, returns to the schedule after the boost duration or when switched off.
+- The three switches are mutually exclusive and can be used from Alexa.
+- **Level** (status), **Mode** (Auto, Manual, Boost).
+
+## Ramp rule
+The ramp duration is the time for the full path at constant speed. Going up the full path is 0 to the
+target, going down it is 0 to the start level. A ramp that starts part way only drives the remaining
+distance: with a 10 min ramp, from 30 % to 80 % takes 6.25 min; from 80 % to 0 % takes 10 min.
+After a Symcon restart the light continues from the level the device shows, it never jumps.
+
+## Notes
+- Turn-on writes the dim variable first, then the switch variable, colour and white. Check on your
+  device that this order works for it.
+- Details: [docs/design.md](docs/design.md).

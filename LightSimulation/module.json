@@ -1,0 +1,12 @@
+{
+    "id": "{3ABF44AE-9AAB-47DC-A744-010A78FF2D0C}",
+    "name": "Light Simulation",
+    "type": 3,
+    "vendor": "JP",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "LSIM",
+    "url": "https://github.com/Konry/IPSLightSimulation"
+}
