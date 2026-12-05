@@ -1,6 +1,6 @@
 # IPSLightSimulation - design
 
-Status: proposed, awaiting approval.
+Status: approved by JP (2026-12-05), incl. the constant-speed ramp rule below.
 
 ## Intent
 A light that never flashes. One IP-Symcon instance per location (e.g. chicken coop) drives
@@ -9,8 +9,9 @@ actions that ramp as well.
 
 ## Goals
 - Schedule of own times with brightness levels; the light ramps between entries.
-- Two selectable ramp speeds: fast (default 10 min) and slow (default 30 min).
-- Manual light on/off ramps instead of switching hard.
+- Two ramp speeds: slow (default 30 min) and fast (default 10 min).
+- Three mutually exclusive switches (usable from Alexa): light 30 min, light 10 min, boost.
+  Every on/off ramps instead of switching hard.
 - Boost to a higher level (e.g. 100 %) for night visits, then automatic return.
 - Colour and white channel configurable per instance; brightness is separate.
 - Works with any Shelly model: only Symcon variables are used.
@@ -39,20 +40,33 @@ actions that ramp as well.
 - Colour variable (optional) with colour value; white variable (optional) with white level.
   Both are written when the light turns on.
 - Schedule table: time (HH:MM), level (0-100 %), ramp (fast/slow).
-- Settings: fast ramp minutes, slow ramp minutes, boost level, boost duration (min), step interval (s).
+- Settings: slow ramp minutes (30), fast ramp minutes (10), on level, boost level, boost duration (min), step interval (s).
 
 **Instance variables**
-- Light (switch), Boost (switch), Ramp (fast/slow), Level (read-only status).
+- Switches: Light slow, Light fast, Boost (mutually exclusive: switching one on sets the others off).
+- Status (read-only): Level (%), Mode (Auto, Manual, Boost).
+
+**Ramp rule (all ramps)**
+- The ramp duration D is the time for the full path, at constant speed.
+  Going up, the full path is 0 to the target; going down, it is 0 to the start level.
+  Speed = full path / D. A ramp that starts part way only drives the remaining distance.
+- Example: D = 10 min, target 80 %, light already at 30 %: 30/80 of the path is done, the
+  remaining 50 points take 6.25 min. 80 % to 0 % takes 10 min.
+- Ramps are never restarted from the beginning; a new command continues from the actual level.
 
 **Behaviour**
 - The scheduled level is a pure function of the time of day: from an entry's time the level
-  moves from the previous level to the entry's level over its ramp duration, then holds.
+  moves from the previous entry's level to the entry's level by the ramp rule, then holds.
   Therefore a restart continues the ramp at the right position.
-- A ramp is clamped to the gap to the next entry (validated in the form).
-- Priority: Boost, then manual Light, then schedule.
-- Manual Light holds until the next schedule entry. Boost returns to the underlying state
-  after its duration or when switched off.
-- Manual and boost ramps start from the current actual level and use the selected ramp.
+- A ramp duration is clamped to the gap to the next entry (validated in the form).
+- Modes: Auto (schedule), Manual, Boost. Exactly one is active.
+- Light slow / Light fast on: ramp to the "on level" setting (default 80 %) with the slow
+  (30 min) or fast (10 min) ramp. Off: ramp to 0 % with the same ramp. Manual holds until the
+  next schedule entry, then Auto resumes and all switches show off.
+- Boost on: ramp to the boost level with the fast ramp (my call). Boost off or after its
+  duration: ramp back to the schedule level (Auto).
+- Switching from one switch to another continues from the actual level with the new ramp.
+- Manual and boost ramps start from the current actual level.
 
 ## Constraints
 - Everything English, no umlauts; plain classic form layout; vendor "JP".
