@@ -14,14 +14,15 @@ Module Control: add this repository URL, then create the instance "Light Simulat
 - **Schedule**: time (HH:MM), level (%), ramp (slow/fast). At each time the light ramps to the level and
   holds it until the next entry. 0 % is off.
 - **Settings**: slow ramp (30 min), fast ramp (10 min), level for light on (80 %), boost level (100 %),
-  boost duration (30 min), step interval (10 s).
+  boost ramp up (1 min), boost duration (30 min), step interval (10 s).
 
 The module is the only one that should set the dim variable. Do not change it by hand.
 
 ## Variables
 - **Light slow / Light fast**: on ramps to the "on" level, off ramps to 0 %. Holds until the next
   schedule entry, then the schedule takes over again.
-- **Boost**: ramps to the boost level, returns to the schedule after the boost duration or when switched off.
+- **Boost**: ramps up to the boost level quickly (boost ramp, 1 min), returns to the schedule with the fast ramp
+  after the boost duration or when switched off.
 - The three switches are mutually exclusive and can be used from Alexa.
 - **Level** (status), **Mode** (Auto, Manual, Boost).
 

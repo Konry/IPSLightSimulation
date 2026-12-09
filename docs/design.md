@@ -40,7 +40,7 @@ actions that ramp as well.
 - Colour variable (optional) with colour value; white variable (optional) with white level.
   Both are written when the light turns on.
 - Schedule table: time (HH:MM), level (0-100 %), ramp (fast/slow).
-- Settings: slow ramp minutes (30), fast ramp minutes (10), on level, boost level, boost duration (min), step interval (s).
+- Settings: slow ramp minutes (30), fast ramp minutes (10), on level, boost level, boost ramp (1 min), boost duration (min), step interval (s).
 
 **Instance variables**
 - Switches: Light slow, Light fast, Boost (mutually exclusive: switching one on sets the others off).
@@ -63,8 +63,8 @@ actions that ramp as well.
 - Light slow / Light fast on: ramp to the "on level" setting (default 80 %) with the slow
   (30 min) or fast (10 min) ramp. Off: ramp to 0 % with the same ramp. Manual holds until the
   next schedule entry, then Auto resumes and all switches show off.
-- Boost on: ramp to the boost level with the fast ramp (my call). Boost off or after its
-  duration: ramp back to the schedule level (Auto).
+- Boost on: ramp to the boost level with its own boost ramp (default 1 min, JP: boost must be
+  quick). Boost off or after its duration: ramp back to the schedule level (Auto) with the fast ramp.
 - Switching from one switch to another continues from the actual level with the new ramp.
 - Manual and boost ramps start from the current actual level.
 

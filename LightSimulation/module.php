@@ -38,6 +38,7 @@ class LightSimulation extends IPSModule
         $this->RegisterPropertyInteger('OnLevel', 80);
         $this->RegisterPropertyInteger('BoostLevel', 100);
         $this->RegisterPropertyInteger('BoostMinutes', 30);
+        $this->RegisterPropertyInteger('BoostRampMinutes', 1);
         $this->RegisterPropertyInteger('StepSeconds', 10);
 
         $this->RegisterAttributeFloat('CurrentLevel', 0.0);
@@ -206,7 +207,7 @@ class LightSimulation extends IPSModule
             $this->startMode(
                 self::MODE_BOOST,
                 (float) $this->ReadPropertyInteger('BoostLevel'),
-                $this->fastMinutes(),
+                max(1, $this->ReadPropertyInteger('BoostRampMinutes')),
                 $now + max(1, $this->ReadPropertyInteger('BoostMinutes')) * 60,
                 $now
             );
