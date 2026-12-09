@@ -41,10 +41,13 @@ actions that ramp as well.
   Both are written when the light turns on.
 - Schedule table: type (fixed/sunrise/sunset), time (HH:MM, fixed only), offset in minutes (sun only,
   -720..720), level (0-100 %), ramp (fast/slow).
-- Settings: slow ramp minutes (30), fast ramp minutes (10), on level, boost level, boost ramp (1 min), boost duration (min), step interval (s).
+- Settings: slow ramp minutes (30), fast ramp minutes (10), boost level, boost ramp (1 min), boost duration (min), step interval (s).
 
 **Instance variables**
 - Switches: Light slow, Light fast, Boost (mutually exclusive: switching one on sets the others off).
+- Target level (slider 0-100 %, default 80 %, usable from Alexa): the level Light slow / Light fast ramp
+  to. Changing it while one of them is on ramps to the new level with that ramp (the manual period is
+  not extended); otherwise it is only stored. Boost always uses the boost level.
 - Status (read-only): Level (%), Mode (Auto, Manual, Boost).
 
 **Ramp rule (all ramps)**
@@ -67,7 +70,7 @@ actions that ramp as well.
   tick, wrapped into one day; two entries at the same time: the later row wins. Without a Location
   control sun rows are ignored (status 203, logged once).
 - Modes: Auto (schedule), Manual, Boost. Exactly one is active.
-- Light slow / Light fast on: ramp to the "on level" setting (default 80 %) with the slow
+- Light slow / Light fast on: ramp to the Target level with the slow
   (30 min) or fast (10 min) ramp. Off: ramp to 0 % with the same ramp. Manual holds until the
   next schedule entry, then Auto resumes and all switches show off.
 - Boost on: ramp to the boost level with its own boost ramp (default 1 min, JP: boost must be

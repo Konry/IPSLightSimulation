@@ -15,14 +15,17 @@ Module Control: add this repository URL, then create the instance "Light Simulat
   sunrise/sunset, e.g. -15 or 120), level (%), ramp (slow/fast). At each time the light ramps to the level
   and holds it until the next entry. 0 % is off. Sunrise and sunset come from the Location control of
   Symcon; without it only fixed rows work.
-- **Settings**: slow ramp (30 min), fast ramp (10 min), level for light on (80 %), boost level (100 %),
+- **Settings**: slow ramp (30 min), fast ramp (10 min), boost level (100 %),
   boost ramp up (1 min), boost duration (30 min), step interval (10 s).
 
 The module is the only one that should set the dim variable. Do not change it by hand.
 
 ## Variables
-- **Light slow / Light fast**: on ramps to the "on" level, off ramps to 0 %. Holds until the next
-  schedule entry, then the schedule takes over again.
+- **Light slow / Light fast**: on ramps to the **Target level** with the slow (30 min) or fast (10 min) ramp,
+  off ramps to 0 % with the same ramp. Holds until the next schedule entry, then the schedule takes over again.
+- **Target level**: slider 0-100 % (default 80 %), the level Light slow / Light fast ramp to. Set it first,
+  then pick the speed with the switch (e.g. 30 % slowly). Changing it while a Light switch is on ramps to the
+  new level with that switch's speed; otherwise the value is only stored.
 - **Boost**: ramps up to the boost level quickly (boost ramp, 1 min), returns to the schedule with the fast ramp
   after the boost duration or when switched off.
 - The three switches are mutually exclusive and can be used from Alexa.

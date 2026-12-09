@@ -69,7 +69,6 @@
         },
         { "type": "NumberSpinner", "name": "SlowMinutes", "caption": "Slow ramp", "minimum": 1, "maximum": 240, "suffix": " min" },
         { "type": "NumberSpinner", "name": "FastMinutes", "caption": "Fast ramp", "minimum": 1, "maximum": 240, "suffix": " min" },
-        { "type": "NumberSpinner", "name": "OnLevel", "caption": "Level for light on", "minimum": 1, "maximum": 100, "suffix": " %" },
         { "type": "NumberSpinner", "name": "BoostLevel", "caption": "Boost level", "minimum": 1, "maximum": 100, "suffix": " %" },
         { "type": "NumberSpinner", "name": "BoostRampMinutes", "caption": "Boost ramp up", "minimum": 1, "maximum": 60, "suffix": " min" },
         { "type": "NumberSpinner", "name": "BoostMinutes", "caption": "Boost duration", "minimum": 1, "maximum": 720, "suffix": " min" },

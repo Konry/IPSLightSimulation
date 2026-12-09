@@ -23,6 +23,7 @@ class LightSimulation extends IPSModule
     private const LOCATION_MODULE_GUID = '{45E97A63-F870-408A-B259-2933F7EABF74}';
 
     private const SWITCHES = ['LightSlow', 'LightFast', 'Boost'];
+    private const DEFAULT_TARGET = 80;
 
     public function Create()
     {
@@ -38,14 +39,14 @@ class LightSimulation extends IPSModule
         $this->RegisterPropertyString('Schedule', '[]');
         $this->RegisterPropertyInteger('SlowMinutes', 30);
         $this->RegisterPropertyInteger('FastMinutes', 10);
-        $this->RegisterPropertyInteger('OnLevel', 80);
         $this->RegisterPropertyInteger('BoostLevel', 100);
         $this->RegisterPropertyInteger('BoostMinutes', 30);
         $this->RegisterPropertyInteger('BoostRampMinutes', 1);
         $this->RegisterPropertyInteger('StepSeconds', 10);
 
         $this->RegisterAttributeFloat('CurrentLevel', 0.0);
-        $this->RegisterAttributeFloat('Target', 0.0);
+        $this->RegisterAttributeFloat('RampTarget', 0.0);
+        $this->RegisterAttributeBoolean('TargetInitialized', false);
         $this->RegisterAttributeFloat('Speed', 0.0);
         $this->RegisterAttributeInteger('ModeUntil', 0);
         $this->RegisterAttributeInteger('LastTick', 0);
@@ -67,6 +68,7 @@ class LightSimulation extends IPSModule
         $this->RegisterVariableBoolean('LightSlow', 'Light slow', '~Switch', 10);
         $this->RegisterVariableBoolean('LightFast', 'Light fast', '~Switch', 20);
         $this->RegisterVariableBoolean('Boost', 'Boost', '~Switch', 30);
+        $this->RegisterVariableInteger('Target', 'Target level', '~Intensity.100', 35);
         $this->RegisterVariableInteger('Level', 'Level', '~Intensity.100', 40);
         $this->RegisterVariableInteger('Mode', 'Mode', 'LSIM.Mode', 50);
 
@@ -77,8 +79,12 @@ class LightSimulation extends IPSModule
     {
         parent::ApplyChanges();
 
-        foreach (self::SWITCHES as $ident) {
+        foreach (array_merge(self::SWITCHES, ['Target']) as $ident) {
             $this->EnableAction($ident);
+        }
+        if (!$this->ReadAttributeBoolean('TargetInitialized')) {
+            $this->SetValue('Target', self::DEFAULT_TARGET);
+            $this->WriteAttributeBoolean('TargetInitialized', true);
         }
         $this->SetTimerInterval('Tick', 0);
 
@@ -122,6 +128,10 @@ class LightSimulation extends IPSModule
 
     public function RequestAction($Ident, $Value)
     {
+        if ($Ident === 'Target') {
+            $this->setTargetLevel((int) round((float) $Value));
+            return;
+        }
         if (!$this->isActive()) {
             return;
         }
@@ -178,7 +188,7 @@ class LightSimulation extends IPSModule
         } else {
             $level = LightLogic::follow(
                 $level,
-                $this->ReadAttributeFloat('Target'),
+                $this->ReadAttributeFloat('RampTarget'),
                 $this->ReadAttributeFloat('Speed'),
                 (float) $seconds
             );
@@ -202,12 +212,29 @@ class LightSimulation extends IPSModule
         $untilNext = LightLogic::secondsUntilNextEntry($this->scheduleEntries($now), $this->secondsOfDay($now));
         $this->startMode(
             self::MODE_MANUAL,
-            $on ? (float) $this->ReadPropertyInteger('OnLevel') : 0.0,
+            $on ? (float) $this->GetValue('Target') : 0.0,
             $minutes,
             $untilNext === null ? 0 : $now + $untilNext,
             $now
         );
         $this->setSwitches($on ? $ident : '');
+    }
+
+    /**
+     * Sets the level that Light slow / Light fast ramp to. If one of them is on, the light ramps to the
+     * new level with that ramp (the manual period is not extended); otherwise the value is only stored.
+     */
+    private function setTargetLevel(int $level): void
+    {
+        $level = max(0, min(100, $level));
+        $this->SetValue('Target', $level);
+        if (!$this->isActive() || $this->GetValue('Mode') !== self::MODE_MANUAL) {
+            return;
+        }
+        $minutes = $this->GetValue('LightSlow') ? $this->slowMinutes() : ($this->GetValue('LightFast') ? $this->fastMinutes() : 0);
+        if ($minutes > 0) {
+            $this->startMode(self::MODE_MANUAL, (float) $level, $minutes, $this->ReadAttributeInteger('ModeUntil'), $this->Now());
+        }
     }
 
     private function setBoost(bool $on): void
@@ -232,7 +259,7 @@ class LightSimulation extends IPSModule
     private function startMode(int $mode, float $target, int $minutes, int $until, int $now): void
     {
         $level = $this->ReadAttributeFloat('CurrentLevel');
-        $this->WriteAttributeFloat('Target', $target);
+        $this->WriteAttributeFloat('RampTarget', $target);
         $this->WriteAttributeFloat('Speed', LightLogic::rampSpeed($level, $target, (float) $minutes));
         $this->WriteAttributeInteger('ModeUntil', $until);
         $this->WriteAttributeInteger('LastTick', $now);
