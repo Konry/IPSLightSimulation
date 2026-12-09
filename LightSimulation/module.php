@@ -18,6 +18,9 @@ class LightSimulation extends IPSModule
     private const STATUS_INACTIVE = 104;
     private const STATUS_SCHEDULE_INVALID = 201;
     private const STATUS_DIM_MISSING = 202;
+    private const STATUS_NO_LOCATION = 203;
+
+    private const LOCATION_MODULE_GUID = '{45E97A63-F870-408A-B259-2933F7EABF74}';
 
     private const SWITCHES = ['LightSlow', 'LightFast', 'Boost'];
 
@@ -50,6 +53,9 @@ class LightSimulation extends IPSModule
         $this->RegisterAttributeBoolean('IsOn', false);
         $this->RegisterAttributeFloat('LastDim', -1.0);
         $this->RegisterAttributeFloat('LastWhite', -1.0);
+        $this->RegisterAttributeString('SunDate', '');
+        $this->RegisterAttributeInteger('SunriseSeconds', 0);
+        $this->RegisterAttributeInteger('SunsetSeconds', 0);
 
         if (!IPS_VariableProfileExists('LSIM.Mode')) {
             IPS_CreateVariableProfile('LSIM.Mode', 1);
@@ -88,9 +94,13 @@ class LightSimulation extends IPSModule
         }
 
         $parsed = $this->parseSchedule();
+        $this->WriteAttributeString('SunDate', '');
         if ($parsed['error'] !== null) {
             $this->SetStatus(self::STATUS_SCHEDULE_INVALID);
             $this->LogMessage($parsed['error'], KL_WARNING);
+        } elseif ($this->hasSunEntries($parsed['entries']) && $this->sunVariableIds() === null) {
+            $this->SetStatus(self::STATUS_NO_LOCATION);
+            $this->LogMessage('Location control with sunrise and sunset not found, sun based rows are ignored', KL_WARNING);
         } else {
             $this->SetStatus(self::STATUS_ACTIVE);
         }
@@ -189,7 +199,7 @@ class LightSimulation extends IPSModule
     private function setLight(string $ident, bool $on, int $minutes): void
     {
         $now = $this->Now();
-        $untilNext = LightLogic::secondsUntilNextEntry($this->parseSchedule()['entries'], $this->secondsOfDay($now));
+        $untilNext = LightLogic::secondsUntilNextEntry($this->scheduleEntries($now), $this->secondsOfDay($now));
         $this->startMode(
             self::MODE_MANUAL,
             $on ? (float) $this->ReadPropertyInteger('OnLevel') : 0.0,
@@ -347,7 +357,11 @@ class LightSimulation extends IPSModule
 
     private function isActive(): bool
     {
-        return in_array($this->GetStatus(), [self::STATUS_ACTIVE, self::STATUS_SCHEDULE_INVALID], true);
+        return in_array(
+            $this->GetStatus(),
+            [self::STATUS_ACTIVE, self::STATUS_SCHEDULE_INVALID, self::STATUS_NO_LOCATION],
+            true
+        );
     }
 
     /** @return array{entries: array, error: ?string} entries are empty if the schedule is invalid */
@@ -366,7 +380,70 @@ class LightSimulation extends IPSModule
 
     private function scheduledLevel(int $now): float
     {
-        return LightLogic::scheduledLevel($this->parseSchedule()['entries'], $this->secondsOfDay($now));
+        return LightLogic::scheduledLevel($this->scheduleEntries($now), $this->secondsOfDay($now));
+    }
+
+    /** Schedule entries as times of day for today (sun based rows resolved). */
+    private function scheduleEntries(int $now): array
+    {
+        $entries = $this->parseSchedule()['entries'];
+        [$sunrise, $sunset] = $this->hasSunEntries($entries) ? $this->sunTimes($now) : [null, null];
+        return LightLogic::resolveSchedule($entries, $sunrise, $sunset);
+    }
+
+    private function hasSunEntries(array $entries): bool
+    {
+        foreach ($entries as $entry) {
+            if ($entry['base'] !== 'fixed') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Today's sunrise and sunset as seconds since midnight, null if unknown.
+     * The Location control variables show the NEXT occurrence and jump to tomorrow when the event
+     * happens, so the values are read once per day (first read after midnight) and kept.
+     *
+     * @return array{0: ?int, 1: ?int}
+     */
+    private function sunTimes(int $now): array
+    {
+        $today = date('Y-m-d', $now);
+        if ($this->ReadAttributeString('SunDate') === $today) {
+            return [$this->ReadAttributeInteger('SunriseSeconds'), $this->ReadAttributeInteger('SunsetSeconds')];
+        }
+        $ids = $this->sunVariableIds();
+        if ($ids === null) {
+            return [null, null];
+        }
+        $sunrise = $this->secondsOfVariable($ids[0]);
+        $sunset = $this->secondsOfVariable($ids[1]);
+        if ($sunrise !== null && $sunset !== null) {
+            $this->WriteAttributeInteger('SunriseSeconds', $sunrise);
+            $this->WriteAttributeInteger('SunsetSeconds', $sunset);
+            $this->WriteAttributeString('SunDate', $today);
+        }
+        return [$sunrise, $sunset];
+    }
+
+    /** @return array{0: int, 1: int}|null ids of the Sunrise and Sunset variables of the Location control */
+    private function sunVariableIds(): ?array
+    {
+        $instances = IPS_GetInstanceListByModuleID(self::LOCATION_MODULE_GUID);
+        if (count($instances) === 0) {
+            return null;
+        }
+        $sunrise = @IPS_GetObjectIDByIdent('Sunrise', $instances[0]);
+        $sunset = @IPS_GetObjectIDByIdent('Sunset', $instances[0]);
+        return $sunrise && $sunset ? [$sunrise, $sunset] : null;
+    }
+
+    private function secondsOfVariable(int $variableId): ?int
+    {
+        $timestamp = (int) GetValue($variableId);
+        return $timestamp > 0 ? $this->secondsOfDay($timestamp) : null;
     }
 
     private function secondsOfDay(int $timestamp): int

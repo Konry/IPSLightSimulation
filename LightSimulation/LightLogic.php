@@ -12,6 +12,7 @@ declare(strict_types=1);
 class LightLogic
 {
     private const DAY = 86400;
+    private const MAX_OFFSET_MINUTES = 720;
 
     /** Speed in percent points per second. */
     public static function rampSpeed(float $from, float $to, float $minutes): float
@@ -56,9 +57,11 @@ class LightLogic
     }
 
     /**
-     * Parses the schedule list property (JSON rows {"Time","Level","Ramp"}).
+     * Parses the schedule list property (JSON rows {"Base","Time","Offset","Level","Ramp"}).
+     * Base is "fixed" (default, uses Time as HH:MM), "sunrise" or "sunset" (uses Offset in minutes).
+     * Entries with a sun base keep the offset in seconds in "at" until resolveSchedule() is applied.
      *
-     * @return array{entries: array<int, array{at: int, level: float, minutes: int}>, error: ?string}
+     * @return array{entries: array<int, array{base: string, at: int, level: float, minutes: int}>, error: ?string}
      */
     public static function parseSchedule(string $json, int $slowMinutes, int $fastMinutes): array
     {
@@ -75,27 +78,48 @@ class LightLogic
         $number = 0;
         foreach ($rows as $row) {
             $number++;
-            $at = is_array($row) && isset($row['Time']) ? self::parseTime((string) $row['Time']) : null;
-            if ($at === null) {
-                $result['error'] = 'Schedule row ' . $number . ': time must be HH:MM';
+            $prefix = 'Schedule row ' . $number . ': ';
+            if (!is_array($row)) {
+                $result['error'] = $prefix . 'invalid row';
+                return $result;
+            }
+            $base = $row['Base'] ?? 'fixed';
+            if ($base === 'fixed') {
+                $at = isset($row['Time']) ? self::parseTime((string) $row['Time']) : null;
+                if ($at === null) {
+                    $result['error'] = $prefix . 'time must be HH:MM';
+                    return $result;
+                }
+            } elseif ($base === 'sunrise' || $base === 'sunset') {
+                $offset = $row['Offset'] ?? 0;
+                if (!is_numeric($offset) || (float) $offset !== floor((float) $offset)
+                    || abs((float) $offset) > self::MAX_OFFSET_MINUTES) {
+                    $result['error'] = $prefix . 'offset must be whole minutes, at most ' . self::MAX_OFFSET_MINUTES;
+                    return $result;
+                }
+                $at = (int) $offset * 60;
+            } else {
+                $result['error'] = $prefix . 'base must be fixed, sunrise or sunset';
                 return $result;
             }
             $level = $row['Level'] ?? null;
             if (!is_numeric($level) || $level < 0 || $level > 100) {
-                $result['error'] = 'Schedule row ' . $number . ': level must be 0-100';
+                $result['error'] = $prefix . 'level must be 0-100';
                 return $result;
             }
             $ramp = $row['Ramp'] ?? null;
             if ($ramp !== 'slow' && $ramp !== 'fast') {
-                $result['error'] = 'Schedule row ' . $number . ': ramp must be slow or fast';
+                $result['error'] = $prefix . 'ramp must be slow or fast';
                 return $result;
             }
-            if (isset($seen[$at])) {
-                $result['error'] = 'Schedule row ' . $number . ': time is used twice';
+            $key = $base . ':' . $at;
+            if (isset($seen[$key])) {
+                $result['error'] = $prefix . 'time is used twice';
                 return $result;
             }
-            $seen[$at] = true;
+            $seen[$key] = true;
             $result['entries'][] = [
+                'base' => $base,
                 'at' => $at,
                 'level' => (float) $level,
                 'minutes' => $ramp === 'slow' ? $slowMinutes : $fastMinutes,
@@ -105,6 +129,33 @@ class LightLogic
             return $a['at'] <=> $b['at'];
         });
         return $result;
+    }
+
+    /**
+     * Turns parsed entries into times of day, sorted. Sun based entries use the given sun times
+     * (seconds since midnight) plus their offset, wrapped into one day; they are dropped if the sun
+     * time is unknown. If two entries end up at the same time, the later row wins.
+     *
+     * @param array<int, array{base?: string, at: int, level: float, minutes: int}> $entries
+     * @return array<int, array{at: int, level: float, minutes: int}>
+     */
+    public static function resolveSchedule(array $entries, ?int $sunriseSeconds, ?int $sunsetSeconds): array
+    {
+        $byTime = [];
+        foreach ($entries as $entry) {
+            $base = $entry['base'] ?? 'fixed';
+            $at = $entry['at'];
+            if ($base !== 'fixed') {
+                $reference = $base === 'sunrise' ? $sunriseSeconds : $sunsetSeconds;
+                if ($reference === null) {
+                    continue;
+                }
+                $at = (($reference + $entry['at']) % self::DAY + self::DAY) % self::DAY;
+            }
+            $byTime[$at] = ['at' => $at, 'level' => $entry['level'], 'minutes' => $entry['minutes']];
+        }
+        ksort($byTime);
+        return array_values($byTime);
     }
 
     /**

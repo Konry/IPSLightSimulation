@@ -8,7 +8,8 @@ a Shelly RGBWW through scheduled brightness levels with slow ramps, plus manual 
 actions that ramp as well.
 
 ## Goals
-- Schedule of own times with brightness levels; the light ramps between entries.
+- Schedule with brightness levels; the light ramps between entries. Each entry is a fixed time or
+  sunrise/sunset with an offset in minutes (e.g. sunset -15, sunset +120).
 - Two ramp speeds: slow (default 30 min) and fast (default 10 min).
 - Three mutually exclusive switches (usable from Alexa): light 30 min, light 10 min, boost.
   Every on/off ramps instead of switching hard.
@@ -17,7 +18,6 @@ actions that ramp as well.
 - Works with any Shelly model: only Symcon variables are used.
 
 ## Non-goals
-- No sun times (own times only, may come later).
 - No direct network access to the device.
 - No Alexa/gate logic.
 
@@ -39,7 +39,8 @@ actions that ramp as well.
 - Switch variable (optional): set off at 0 %, on above 0 %.
 - Colour variable (optional) with colour value; white variable (optional) with white level.
   Both are written when the light turns on.
-- Schedule table: time (HH:MM), level (0-100 %), ramp (fast/slow).
+- Schedule table: type (fixed/sunrise/sunset), time (HH:MM, fixed only), offset in minutes (sun only,
+  -720..720), level (0-100 %), ramp (fast/slow).
 - Settings: slow ramp minutes (30), fast ramp minutes (10), on level, boost level, boost ramp (1 min), boost duration (min), step interval (s).
 
 **Instance variables**
@@ -59,6 +60,12 @@ actions that ramp as well.
   moves from the previous entry's level to the entry's level by the ramp rule, then holds.
   Therefore a restart continues the ramp at the right position.
 - A ramp duration is clamped to the gap to the next entry (validated in the form).
+- Sun times come from the Location control (variables Sunrise and Sunset). They hold the NEXT
+  occurrence and jump to tomorrow when the event happens, so the module reads them once per day
+  (first read after midnight) and keeps today's value. After a restart in the evening the time of
+  day of the variable is used as is (about a minute off). Entries are resolved to times of day each
+  tick, wrapped into one day; two entries at the same time: the later row wins. Without a Location
+  control sun rows are ignored (status 203, logged once).
 - Modes: Auto (schedule), Manual, Boost. Exactly one is active.
 - Light slow / Light fast on: ramp to the "on level" setting (default 80 %) with the slow
   (30 min) or fast (10 min) ramp. Off: ramp to 0 % with the same ramp. Manual holds until the

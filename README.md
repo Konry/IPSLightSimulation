@@ -11,8 +11,10 @@ Module Control: add this repository URL, then create the instance "Light Simulat
 - **Switch variable**: optional on/off variable, set off at 0 %.
 - **Colour / white variable**: optional, written when the light turns on. The white level is scaled with
   the light level if "Scale white" is set.
-- **Schedule**: time (HH:MM), level (%), ramp (slow/fast). At each time the light ramps to the level and
-  holds it until the next entry. 0 % is off.
+- **Schedule**: type (fixed time, sunrise or sunset), time (HH:MM, for fixed time) or offset in minutes (for
+  sunrise/sunset, e.g. -15 or 120), level (%), ramp (slow/fast). At each time the light ramps to the level
+  and holds it until the next entry. 0 % is off. Sunrise and sunset come from the Location control of
+  Symcon; without it only fixed rows work.
 - **Settings**: slow ramp (30 min), fast ramp (10 min), level for light on (80 %), boost level (100 %),
   boost ramp up (1 min), boost duration (30 min), step interval (10 s).
 

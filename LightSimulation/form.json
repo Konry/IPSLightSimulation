@@ -17,11 +17,32 @@
             "sort": { "column": "Time", "direction": "ascending" },
             "columns": [
                 {
+                    "caption": "Type",
+                    "name": "Base",
+                    "width": "130px",
+                    "add": "fixed",
+                    "edit": {
+                        "type": "Select",
+                        "options": [
+                            { "caption": "Fixed time", "value": "fixed" },
+                            { "caption": "Sunrise", "value": "sunrise" },
+                            { "caption": "Sunset", "value": "sunset" }
+                        ]
+                    }
+                },
+                {
                     "caption": "Time (HH:MM)",
                     "name": "Time",
                     "width": "120px",
                     "add": "06:00",
-                    "edit": { "type": "ValidationTextBox", "validate": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$" }
+                    "edit": { "type": "ValidationTextBox", "validate": "^(([01]?[0-9]|2[0-3]):[0-5][0-9])?$" }
+                },
+                {
+                    "caption": "Offset (min)",
+                    "name": "Offset",
+                    "width": "110px",
+                    "add": 0,
+                    "edit": { "type": "NumberSpinner", "minimum": -720, "maximum": 720 }
                 },
                 {
                     "caption": "Level (%)",
@@ -59,6 +80,7 @@
         { "code": 102, "icon": "active", "caption": "Active" },
         { "code": 104, "icon": "inactive", "caption": "Select a dim variable" },
         { "code": 201, "icon": "error", "caption": "Schedule is invalid, see the message log" },
-        { "code": 202, "icon": "error", "caption": "Dim variable does not exist" }
+        { "code": 202, "icon": "error", "caption": "Dim variable does not exist" },
+        { "code": 203, "icon": "error", "caption": "Location control not found, sun based rows are ignored" }
     ]
 }
